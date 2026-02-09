@@ -115,8 +115,8 @@ class _InfraVehicleMapState extends State<InfraVehicleMap> {
         // Vehicle markers
         ..._vehicleStatuses.map((VehicleInfo info) {
           return Positioned(
-            left: (info.longitude ?? 0) * 2,
-            top: (info.latitude ?? 0) * 2,
+            left: (info.positionX ?? 0) * 2,
+            top: (info.positionY ?? 0) * 2,
             child: CustomPaint(
               size: const Size(kVehicleMarkerSize, kVehicleMarkerSize),
               painter: _VehicleMarkerPainter(info: info),
@@ -144,7 +144,7 @@ class _VehicleMarkerPainter extends CustomPainter {
 
     // Outer circle
     final Paint bgPaint = Paint()
-      ..color = _statusColor(info.status)
+      ..color = _vehicleColor(info)
       ..style = PaintingStyle.fill;
     canvas.drawCircle(Offset(cx, cy), radius, bgPaint);
 
@@ -156,8 +156,8 @@ class _VehicleMarkerPainter extends CustomPainter {
     canvas.drawCircle(Offset(cx, cy), radius, borderPaint);
 
     // Direction indicator
-    if (info.heading != null) {
-      final double angle = (info.heading! - 90) * math.pi / 180;
+    if (info.orientationHeading != null) {
+      final double angle = (info.orientationHeading! - 90) * math.pi / 180;
       final double arrowLen = radius * 0.7;
       final Offset tip = Offset(
         cx + arrowLen * math.cos(angle),
@@ -172,17 +172,11 @@ class _VehicleMarkerPainter extends CustomPainter {
     }
   }
 
-  Color _statusColor(String? status) {
-    switch (status?.toLowerCase()) {
-      case 'moving':
-        return Colors.green;
-      case 'idle':
-        return Colors.orange;
-      case 'stopped':
-        return Colors.red;
-      default:
-        return Colors.blueGrey;
-    }
+  Color _vehicleColor(VehicleInfo info) {
+    final double speed = info.velocityKph ?? 0;
+    if (speed > 5) return Colors.green;
+    if (speed > 0.5) return Colors.orange;
+    return Colors.blueGrey;
   }
 
   @override

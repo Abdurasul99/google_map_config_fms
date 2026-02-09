@@ -1,34 +1,45 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
+import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 
+import '../controller/user_controller.dart';
+
 class BaseRepository {
-  String? _token;
+  final String kQueryPath = "/api/admin/common/query";
 
-  void setToken(String token) {
-    _token = token;
-  }
+  Map<String, String> getHeader({bool includeToken = true}) {
+    Map<String, String> headers = {};
 
-  Map<String, String> getHeader() {
-    final Map<String, String> headers = <String, String>{
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-    };
+    headers["Content-Type"] = "application/json; charset=utf-8";
 
-    if (_token != null && _token!.isNotEmpty) {
-      headers['Authorization'] = 'Bearer $_token';
+    if (includeToken) {
+      String accessToken = Get.find<UserController>().accessToken ?? "";
+
+      if (accessToken.isNotEmpty) {
+        headers['x-access-token'] = accessToken;
+      }
     }
 
     return headers;
   }
 
-  T handleResponse<T>(http.Response response, T Function(dynamic) parser) {
-    try {
-      final dynamic jsonResponse = jsonDecode(response.body);
-      return parser(jsonResponse);
-    } catch (exception) {
-      debugPrint('[Exception] handleResponse $exception');
-      rethrow;
+  dynamic handleResponse(http.Response response, dynamic Function(dynamic) function) {
+    if (response.statusCode != 200) {
+      throw Exception('statusCode ${response.statusCode} ${response.body}');
     }
+
+    dynamic jsonResponse;
+
+    try {
+      jsonResponse = json.decode(utf8.decode(response.bodyBytes));
+    } catch (exception) {
+      throw Exception(exception.toString());
+    }
+
+    if (jsonResponse == null) {
+      throw Exception("jsonResponse is null");
+    }
+
+    return function(jsonResponse);
   }
 }

@@ -147,7 +147,7 @@ class VehicleRepository extends BaseRepository {
         if (body is Map) {
           final VehicleInfoResult result =
               VehicleInfoResult.fromJson(Map<String, dynamic>.from(body));
-          return result.items ?? <VehicleInfo>[];
+          return result.items;
         }
 
         if (body is List) {
